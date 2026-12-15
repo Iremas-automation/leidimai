@@ -72,6 +72,9 @@ textarea.input{height:auto;min-height:88px;padding:12px 14px;resize:vertical}
 .select{appearance:none;cursor:pointer;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234f5760' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 /* date */
 .date-wrap{position:relative}
+.birth-wrap{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
+.has-err .birth-wrap .input{border-color:var(--err)}
+@media (max-width:480px){.birth-wrap{grid-template-columns:1fr 1.35fr .9fr;gap:6px}.birth-wrap .input{padding:0 24px 0 10px;background-position:right 6px center;text-overflow:ellipsis}}
 .date-input{padding-right:44px;font-variant-numeric:tabular-nums}
 .date-ic{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--primary);cursor:pointer;display:flex}
 .date-ic svg{width:18px;height:18px}
@@ -867,7 +870,7 @@ function gateCard(title, text, btnText, msLogo, onClick) {
         c.addEventListener('change', () => set(c.checked, true));
         return h('label', { class: 'check', for: id }, c, h('span', { class: 'box' }), h('span', { html: fnv(f.text, item) }));
       }
-      case 'date': return dateControl(f, scope, item, id, v, set);
+      case 'date': return f.birth ? birthControl(id, v, set) : dateControl(f, scope, item, id, v, set);
       default: {
         const i = h('input', { id, type: f.type || 'text', class: 'input', placeholder: f.placeholder || '', autocomplete: f.autocomplete || 'off', inputmode: f.inputmode || null, min: fnv(f.min, item) || null, max: fnv(f.max, item) || null });
         i.value = v || '';
@@ -917,6 +920,40 @@ function gateCard(title, text, btnText, msLogo, onClick) {
       }
     }
     return wrap;
+  }
+
+  /* Birth date: three dropdowns (year / month / day) – much quicker than paging a calendar back decades.
+     The value is YYYY-MM-DD once all three are chosen, '' until then; half-picked parts survive re-renders. */
+  const MONTHS_LT = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+  const birthParts = {};
+  function birthControl(id, v, set) {
+    const p = birthParts[id] || (birthParts[id] = { y: '', m: '', d: '' });
+    if (validIso(v || '')) { const [y, m, d] = v.split('-'); Object.assign(p, { y, m, d }); }
+    const nowY = new Date().getFullYear();
+    const pad = n => String(n).padStart(2, '0');
+    const sel = (cls, label, opts, cur) => {
+      const el = h('select', { class: 'input select ' + cls, 'aria-label': label },
+        h('option', { value: '' }, label),
+        opts.map(([val, txt]) => h('option', { value: val, selected: cur === val }, txt)));
+      return el;
+    };
+    const years = []; for (let y = nowY; y >= 1920; y--) years.push([String(y), String(y)]);
+    const months = MONTHS_LT.map((n, i) => [pad(i + 1), pad(i + 1) + ' – ' + n]);
+    const daysIn = () => (p.y && p.m) ? new Date(Date.UTC(+p.y, +p.m, 0)).getUTCDate() : 31;
+    const dayOpts = () => { const a = []; for (let d = 1; d <= daysIn(); d++) a.push([pad(d), String(d)]); return a; };
+    const ys = sel('b-y', 'Metai', years, p.y), ms = sel('b-m', 'Mėnuo', months, p.m), ds = sel('b-d', 'Diena', dayOpts(), p.d);
+    ys.id = id;
+    const update = () => {
+      p.y = ys.value; p.m = ms.value;
+      // rebuild the day list when year/month change (28–31 days), keep the day if it still exists
+      const keep = ds.value;
+      ds.replaceChildren(h('option', { value: '' }, 'Diena'), ...dayOpts().map(([val, txt]) => h('option', { value: val }, txt)));
+      ds.value = dayOpts().some(([val]) => val === keep) ? keep : '';
+      p.d = ds.value;
+      set(p.y && p.m && p.d ? p.y + '-' + p.m + '-' + p.d : '');
+    };
+    ys.addEventListener('change', update); ms.addEventListener('change', update); ds.addEventListener('change', update);
+    return h('div', { class: 'birth-wrap' }, ys, ms, ds);
   }
 
   function renderRepeater(f) {
