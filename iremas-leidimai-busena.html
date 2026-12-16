@@ -770,8 +770,8 @@ function gateCard(title, text, btnText, msLogo, onClick) {
 
   /* ---------- rendering ---------- */
   function approvalSteps(r) {
-    const chain = String(r.ApprovalChain || (['Naujam darbuotojui', 'Vienkartinis be transporto'].includes(r.PermitType) ? CHECK + ' → ' + OFFICE : CHECK + ' → M. Petraitis → E. Juzėnas → ' + OFFICE))
-      .split('→').map(s => s.trim()).filter(Boolean).map(s => (isCheckStep(s) ? CHECK : s));
+    const chain = String(r.ApprovalChain || (['Naujam darbuotojui', 'Vienkartinis be transporto'].includes(r.PermitType) ? CHECK : CHECK + ' → M. Petraitis → E. Juzėnas'))
+      .split('→').map(s => s.trim()).filter(s => s && s !== OFFICE).map(s => (isCheckStep(s) ? CHECK : s));   // older requests still list Leidimų biuras – it no longer approves
     let n = 0, blocked = false, currentSet = false;
     return chain.map(name => {
       const k = name === OFFICE ? 'Office' : name === CHECK ? 'Admin' : 'Approval' + (++n);

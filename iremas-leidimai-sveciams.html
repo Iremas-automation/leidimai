@@ -283,8 +283,8 @@ window.FU = (function () {
 
   /* Approval chains (Tvirtinimo seka) – not shown in the UI, only sent in the payload for the backend. */
   // every request first goes through the initial check (Pateikta → Tvirtinama / Atšaukta)
-  const CHAIN_FULL = ['Pirminė patikra', 'M. Petraitis', 'E. Juzėnas', 'Leidimų biuras'];
-  const CHAIN_OFFICE = ['Pirminė patikra', 'Leidimų biuras'];
+  const CHAIN_FULL = ['Pirminė patikra', 'M. Petraitis', 'E. Juzėnas'];   // Leidimų biuras is notified, it does not approve
+  const CHAIN_OFFICE = ['Pirminė patikra'];
 
   /* Transporto rūšys pasirinkimuose */
   const VEHICLE_TYPES = [
